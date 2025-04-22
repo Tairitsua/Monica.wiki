@@ -1,7 +1,7 @@
 
 # 应用服务
 
-[应用服务](领域驱动设计简介.md#应用服务)简单来说就是接口API，属于子域的边界，对外暴露的功能。
+[应用服务](领域驱动设计简介#应用服务)简单来说就是接口API，属于子域的边界，对外暴露的功能。
 
 ## CQRS模式接口
 
@@ -115,13 +115,67 @@ public class CommandHandler$BusinessFunctionName$ : MoApplicationService<Command
 
 ### 常见可重写方法
 
+#### 查询相关可重写方法
+
+- `GetAsync(TKey id)`: 重写以自定义单个实体检索逻辑。
+- `GetListAsync(TGetListInput input)`: 重写以自定义实体列表检索逻辑。
+- `GetEntityByIdAsync(TKey id)`: 重写以自定义根据ID获取实体的逻辑，包括异常处理。
+- `CreateFilteredQueryAsync(TGetListInput input)`: 重写以自定义查询过滤逻辑。
+- `ApplyCustomFilterQueryAsync(TGetListInput input, IQueryable<TEntity> query)`: 重写以添加自定义过滤条件。
+- `ApplyCustomFilterQueryClientSideAsync(TGetListInput input)`: 重写以添加客户端侧过滤条件。
+- `ApplyCustomActionToResponseListAsync(List<TGetListOutputDto> entities)`: 重写以对响应列表进行自定义处理。
+- `ApplyListInclude(IQueryable<TEntity> queryable)`: 重写以在列表查询中包含关联实体。
+- `ApplyInclude(IQueryable<TEntity> queryable)`: 重写以在单个实体查询中包含关联实体。
+- `WithDetail()`: 重写以决定是否使用仓储层的WithDetail方法加载关联实体。
+
+#### 创建/更新/删除相关可重写方法
+
 - `CreateAsync(TCreateInput input)`: 重写以自定义实体创建逻辑。
 - `UpdateAsync(TKey id, TUpdateInput input)`: 重写以自定义实体更新逻辑。
 - `DeleteAsync(TKey id)`: 重写以自定义实体删除逻辑。
-- `GetAsync(TKey id)`: 重写以自定义实体检索逻辑。
-- `ListAsync(TGetListInput input)`: 重写以自定义实体列表检索。
-- `ApplyListInclude(IQueryable<TEntity> queryable)`: 重写以在列表查询中包含相关实体。
+- `DeleteByIdAsync(TKey id)`: 重写以自定义实体删除的具体实现。
+
+#### 映射相关可重写方法
+
+- `MapToGetOutputDtoAsync(TEntity entity)`: 重写以自定义实体到DTO的异步映射。
+- `MapToGetOutputDto(TEntity entity)`: 重写以自定义实体到单个输出DTO的映射。
+- `MapToGetListOutputDtosAsync(List<TEntity> entities)`: 重写以自定义实体列表到DTO列表的异步映射。
+- `MapToGetListOutputDto(TEntity entity)`: 重写以自定义实体到列表输出DTO的映射。
+- `MapToEntity(TCreateInput createInput)`: 重写以自定义创建输入到实体的映射。
+- `MapToEntity(TUpdateInput updateInput, TEntity entity)`: 重写以自定义更新输入到实体的映射。
+
+#### 排序和分页相关可重写方法
+
+- `ApplySorting(IQueryable<TEntity> query, TGetListInput input)`: 重写以自定义排序逻辑。
+- `ApplyDefaultSorting(IQueryable<TEntity> query)`: 重写以自定义默认排序逻辑。
+- `ApplyPaging(IQueryable query, TGetListInput input)`: 重写以自定义分页逻辑。
+
+#### 响应消息相关可重写属性和方法
+
 - `EntityName`: 重写以为响应消息提供自定义实体名称。
+- `ResEntityNotFound(string id)`: 重写以自定义实体未找到的响应消息。
+- `ResEntityUpdateSuccess(string entityId)`: 重写以自定义实体更新成功的响应消息。
+- `ResEntityUpdateFailed(string entityId)`: 重写以自定义实体更新失败的响应消息。
+- `ResEntityCreateSuccess(TGetOutputDto dto)`: 重写以自定义实体创建成功的响应消息。
+- `ResEntityCreateSuccess(string entityId)`: 重写以自定义实体创建成功的响应消息（重载版本）。
+- `ResEntityCreateFailed()`: 重写以自定义实体创建失败的响应消息。
+- `ResEntityDeleteSuccess(string id)`: 重写以自定义实体删除成功的响应消息。
+- `ResEntityDeleteFailed()`: 重写以自定义实体删除失败的响应消息。
+
+### OverrideService特性
+
+当需要自定义CRUD的增删改查接口服务的返回值时（因为默认的`override`关键字重写方式不支持更改返回值方法签名），可使用`[OverrideService(int order = 0)]`特性对CRUD接口服务进行重写。其中`order`为重写基类的顺序，越大优先级越高，即相同方法签名时，优先级高的作为接口进行生成。
+
+示例：
+
+```cs
+[OverrideService]
+public new async Task<Res<ResponseMyNewDto>> CreateAsync(TCreateInput dto)
+{
+    // 自定义逻辑
+    return Res.Ok();
+}
+```
 
 ### 特性
 
